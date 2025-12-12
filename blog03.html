@@ -1,0 +1,420 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="A definitive guide to implementing GitOps for Java Spring Boot on Kubernetes (EKS). Move from fragile scripts to boring, reliable deployments with ArgoCD.">
+    <meta name="keywords" content="GitOps for Java, Spring Boot Kubernetes, ArgoCD EKS Tutorial, Kubernetes CI/CD Best Practices, Java Microservices Deployment">
+    <title>The End of Deployment Anxiety: GitOps on EKS</title>
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Chart.js for visualizations -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+    <!-- Google Fonts: Merriweather (Serif) & Inter (Sans) -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Merriweather:ital,wght@0,300;0,400;0,700;0,900;1,300;1,400&display=swap" rel="stylesheet">
+
+    <!-- Config -->
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        serif: ['Merriweather', 'serif'],
+                    },
+                    colors: {
+                        'paper': '#f8f9fa', 
+                        'ink': '#111827',   
+                        'accent': '#0f766e', // Teal for "Green/Stable" vibes
+                        'code-bg': '#1e293b'
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        body { 
+            background-color: #f8f9fa; 
+            color: #111827;
+            font-family: 'Merriweather', serif; 
+        }
+        
+        h1, h2, h3, h4 { letter-spacing: -0.02em; }
+
+        .drop-cap::first-letter {
+            float: left;
+            font-size: 4.5rem;
+            line-height: 0.8;
+            font-weight: 900;
+            margin-right: 0.15em;
+            margin-top: 0.05em;
+            color: #111827;
+        }
+
+        .editorial-image {
+            width: 100%;
+            height: auto;
+            border-radius: 4px;
+            filter: grayscale(10%) contrast(105%);
+            transition: filter 0.5s ease;
+        }
+        .editorial-image:hover { filter: grayscale(0%) contrast(100%); }
+
+        /* Code Block Styling */
+        pre {
+            background: #1e293b;
+            color: #e2e8f0;
+            padding: 1.5rem;
+            border-radius: 0.5rem;
+            font-family: 'Inter', monospace;
+            font-size: 0.85rem;
+            overflow-x: auto;
+            margin: 2rem 0;
+            border-left: 4px solid #0f766e;
+        }
+
+        /* Architecture Diagram Styles */
+        .arch-box {
+            background: white;
+            border: 1px solid #e5e7eb;
+            padding: 1rem;
+            border-radius: 0.5rem;
+            text-align: center;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+            transition: all 0.3s ease;
+        }
+        .arch-box:hover { transform: translateY(-2px); box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1); }
+        .arch-arrow { color: #9ca3af; font-size: 1.5rem; display: flex; align-items: center; justify-content: center; }
+
+        ::selection { background: #ccfbf1; color: #115e59; }
+        
+        /* Progress Bar */
+        #progress-bar { width: 0%; height: 4px; background: #0f766e; position: fixed; top: 0; left: 0; z-index: 50; transition: width 0.1s; }
+    </style>
+</head>
+<body class="antialiased">
+
+    <div id="progress-bar"></div>
+
+    <!-- Nav -->
+    <nav class="border-b border-gray-200 bg-paper/95 backdrop-blur-sm sticky top-0 z-40">
+        <div class="max-w-3xl mx-auto px-6 h-16 flex justify-between items-center">
+            <div class="font-sans font-bold tracking-tighter text-lg uppercase text-gray-900">Engineering Insights</div>
+            <div class="font-sans text-xs font-medium text-gray-500 uppercase tracking-widest">Est. Read Time: 10 Min</div>
+        </div>
+    </nav>
+
+    <!-- Header -->
+    <header class="max-w-3xl mx-auto px-6 pt-16 pb-12 text-center">
+        <span class="inline-block py-1 px-3 border border-gray-300 rounded-full text-xs font-sans font-semibold text-gray-500 uppercase tracking-wide mb-6">DevOps & Cloud Native</span>
+        
+        <h1 class="text-4xl md:text-5xl font-black leading-tight mb-6 text-ink">
+            Stop the "kubectl apply" Chaos: Why GitOps is the Only Sane Way to Run EKS
+        </h1>
+        
+        <p class="text-xl text-gray-600 font-light italic mb-8">
+            From Jenkins scripts to ArgoCD: How to deploy Spring Boot microservices without the fear of breaking production.
+        </p>
+
+        <div class="flex items-center justify-center space-x-4 mb-12 font-sans">
+            <!-- Author Avatar -->
+            <div class="h-14 w-14 rounded-full bg-slate-800 text-white flex items-center justify-center font-bold text-xl border-4 border-white shadow-sm">
+                CD
+            </div>
+            <div class="text-left">
+                <div class="font-bold text-sm text-gray-900">Chakresh Doddi</div>
+                <div class="text-xs text-gray-500">Software Developer • St. Louis, MO</div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Hero Image -->
+    <figure class="max-w-5xl mx-auto px-4 mb-16">
+        <img src="https://images.unsplash.com/photo-1519389950473-47ba0277781c?ixlib=rb-1.2.1&auto=format&fit=crop&w=1600&q=80" alt="Engineers working on servers" class="editorial-image shadow-md">
+        <figcaption class="text-center text-xs font-sans text-gray-500 mt-3 uppercase tracking-wide">The goal: Boring, predictable deployments.</figcaption>
+    </figure>
+
+    <!-- Main Content -->
+    <main class="max-w-2xl mx-auto px-6">
+
+        <!-- Intro -->
+        <article class="prose prose-slate prose-lg text-gray-800 leading-relaxed">
+            <p class="drop-cap mb-8">
+                I want you to remember the last time you deployed to production on a Friday. Did you feel confident? Or did you feel that familiar knot in your stomach—the fear that a manual script might run halfway, fail, and leave your cluster in an undefined zombie state?
+            </p>
+            <p class="mb-8">
+                If you are still running <code>kubectl apply -f deployment.yaml</code> from your laptop, or worse, letting a Jenkins pipeline push YAML files directly to your cluster, you are operating on borrowed time. In the world of Kubernetes, imperatively pushing changes is an anti-pattern.
+            </p>
+            <p class="mb-8">
+                Enter <strong>GitOps</strong>. It is not just a buzzword; it is the fundamental realization that your Git repository should not just contain code—it should represent the <em>desired state</em> of reality. If it’s not in Git, it shouldn’t exist in your cluster.
+            </p>
+
+            <blockquote class="border-l-4 border-accent pl-6 py-2 my-12 italic text-2xl font-serif text-gray-900 bg-gray-100 p-6 rounded-r-lg">
+                "GitOps turns your infrastructure into a recoverable asset. If your cluster burns down, you should be able to restore it from Git in minutes, not days."
+            </blockquote>
+
+            <h2 class="text-3xl font-bold mt-16 mb-6 text-ink">The "Push" vs. "Pull" Paradigm</h2>
+            <p class="mb-6">
+                To understand GitOps, we must unlearn the "Push" model. In a traditional CI/CD pipeline (like Jenkins or GitHub Actions), the pipeline has a secret key to your Production Cluster. It builds the JAR, makes the Docker image, and then <em>pushes</em> commands to the cluster.
+            </p>
+            <p class="mb-6">
+                This is a security nightmare. Why should your CI server have root access to Production?
+            </p>
+            <p class="mb-8">
+                GitOps flips this. It uses a <strong>Pull Model</strong>. An agent (like ArgoCD or Flux) sits <em>inside</em> your cluster. It watches a Git repo. When you change a file in Git, the agent sees the divergence and pulls the change in.
+            </p>
+
+            <!-- Custom Architecture Diagram -->
+            <div class="my-12 font-sans bg-white border border-gray-200 p-8 rounded-lg shadow-sm">
+                <div class="text-center mb-8 text-sm font-bold uppercase text-gray-400">The GitOps Reconciliation Loop</div>
+                
+                <div class="flex flex-col md:flex-row items-center justify-between gap-4">
+                    <!-- Git -->
+                    <div class="arch-box w-full md:w-1/4 border-l-4 border-orange-500">
+                        <div class="font-bold text-gray-800">Git Repo</div>
+                        <div class="text-xs text-gray-500 mt-1">Config & Manifests</div>
+                        <div class="text-xs font-mono bg-gray-100 mt-2 p-1 rounded">replicas: 3</div>
+                    </div>
+
+                    <!-- Arrow -->
+                    <div class="arch-arrow w-8">
+                        <svg class="w-6 h-6 animate-pulse text-accent" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 8l4 4m0 0l-4 4m4-4H3"></path></svg>
+                    </div>
+
+                    <!-- ArgoCD -->
+                    <div class="arch-box w-full md:w-1/4 border-l-4 border-accent bg-teal-50">
+                        <div class="font-bold text-teal-900">ArgoCD Controller</div>
+                        <div class="text-xs text-teal-600 mt-1">Inside Cluster</div>
+                        <div class="text-[10px] uppercase font-bold text-teal-500 mt-2">Syncing...</div>
+                    </div>
+
+                    <!-- Arrow -->
+                    <div class="arch-arrow w-8">
+                        <svg class="w-6 h-6 text-accent" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 8l4 4m0 0l-4 4m4-4H3"></path></svg>
+                    </div>
+
+                    <!-- K8s -->
+                    <div class="arch-box w-full md:w-1/4 border-l-4 border-blue-500">
+                        <div class="font-bold text-gray-800">EKS Cluster</div>
+                        <div class="text-xs text-gray-500 mt-1">Live State</div>
+                        <div class="text-xs font-mono bg-gray-100 mt-2 p-1 rounded">replicas: 3</div>
+                    </div>
+                </div>
+                <p class="text-center text-xs text-gray-400 mt-6">The controller ensures Live State matches Git State continuously.</p>
+            </div>
+        </article>
+
+        <!-- Implementation Section -->
+        <article class="prose prose-slate prose-lg text-gray-800 leading-relaxed mt-16">
+            <h2 class="text-3xl font-bold mb-6 text-ink">Reference Architecture: Spring Boot on EKS</h2>
+            <p class="mb-6">
+                So, how do we architect this for a Java developer? We need to separate <strong>CI</strong> (Continuous Integration) from <strong>CD</strong> (Continuous Delivery).
+            </p>
+            
+            <h3 class="font-sans font-bold text-xl text-gray-900 mt-8 mb-4">1. The Repository Split</h3>
+            <p class="mb-4">
+                Do not put your Kubernetes YAML files in your Java source code repo. This is a common rookie mistake. If you do this, every time you want to bump a replica count, you trigger a Maven build. Instead, use two repos:
+            </p>
+            <ul class="list-none pl-0 space-y-4 font-sans text-sm border border-gray-200 rounded p-4 bg-white">
+                <li class="flex items-start">
+                    <span class="font-bold text-blue-600 w-24 shrink-0">App Repo:</span>
+                    <span>Contains Java source code, <code>pom.xml</code>, Unit Tests, Dockerfile.</span>
+                </li>
+                <li class="flex items-start">
+                    <span class="font-bold text-accent w-24 shrink-0">Config Repo:</span>
+                    <span>Contains Kubernetes Manifests (Helm charts, Kustomize), Env variables. This is what ArgoCD watches.</span>
+                </li>
+            </ul>
+
+            <h3 class="font-sans font-bold text-xl text-gray-900 mt-8 mb-4">2. The Manifests</h3>
+            <p class="mb-4">
+                For a Spring Boot app, you need three core files in your Config Repo. Here is the cleanest way to define a Deployment for production.
+            </p>
+
+            <pre><code># deployment.yaml
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: order-service
+  namespace: production
+spec:
+  replicas: 3
+  selector:
+    matchLabels:
+      app: order-service
+  template:
+    metadata:
+      labels:
+        app: order-service
+    spec:
+      containers:
+      - name: order-service
+        image: my-registry/order-service:v1.2.4 # This version is updated by CI
+        ports:
+        - containerPort: 8080
+        livenessProbe:
+          httpGet:
+            path: /actuator/health
+            port: 8080
+        resources:
+          requests:
+            memory: "512Mi"
+            cpu: "500m"</code></pre>
+            
+            <p class="text-sm text-gray-500 italic mt-2">
+                Note the use of Spring Boot Actuator for the liveness probe. This ensures K8s only restarts the pod if the application context is actually dead.
+            </p>
+        </article>
+
+        <!-- Real World Tips -->
+        <article class="prose prose-slate prose-lg text-gray-800 leading-relaxed mt-16">
+            <h2 class="text-3xl font-bold mb-6 text-ink">The "Real World" Implementation</h2>
+            <p class="mb-6">
+                Theory is great, but production is messy. Here are the three pillars of a mature GitOps setup that I’ve learned from deploying large-scale systems.
+            </p>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6 font-sans not-prose mb-12">
+                <div class="bg-white p-6 rounded border border-gray-200 hover:border-accent transition-colors">
+                    <h4 class="font-bold text-gray-900 mb-2">Secrets Management</h4>
+                    <p class="text-sm text-gray-600">Never commit <code>application.properties</code> with passwords to Git. Use <strong>SealedSecrets</strong> or the <strong>External Secrets Operator</strong> to fetch values from AWS Secrets Manager at runtime.</p>
+                </div>
+                <div class="bg-white p-6 rounded border border-gray-200 hover:border-accent transition-colors">
+                    <h4 class="font-bold text-gray-900 mb-2">Env Promotion</h4>
+                    <p class="text-sm text-gray-600">Use <strong>Kustomize</strong>. Have a `base` folder for common config, and `overlays/dev`, `overlays/prod` folders that patch the replica counts and CPU limits.</p>
+                </div>
+            </div>
+
+            <h3 class="font-sans font-bold text-xl text-gray-900 mt-8 mb-4">Handling Database Migrations</h3>
+            <p class="mb-6">
+                This is where most teams trip. Since GitOps is asynchronous, you can't guarantee your code deploys *after* the database schema updates. Use Kubernetes <strong>InitContainers</strong> or a separate <strong>Job</strong> (running Flyway/Liquibase) that ArgoCD syncs before the main deployment rollout.
+            </p>
+        </article>
+
+        <!-- Interactive Maturity Model -->
+        <div class="bg-slate-900 text-white p-8 rounded-lg shadow-xl my-16 font-sans">
+            <h3 class="text-lg font-bold text-white mb-2">GitOps Maturity Calculator</h3>
+            <p class="text-gray-400 text-sm mb-6">Are you really doing GitOps, or just "CIOps"?</p>
+
+            <div class="space-y-6">
+                <div>
+                    <div class="flex justify-between text-xs uppercase font-bold tracking-wider text-gray-500 mb-2">
+                        <span>Deploy Frequency</span>
+                        <span id="score-1">Weekly</span>
+                    </div>
+                    <input type="range" id="input-1" min="0" max="100" value="20" class="w-full h-1 bg-gray-700 rounded-lg appearance-none cursor-pointer accent-teal-500">
+                </div>
+                <div>
+                    <div class="flex justify-between text-xs uppercase font-bold tracking-wider text-gray-500 mb-2">
+                        <span>Human Intervention</span>
+                        <span id="score-2">High</span>
+                    </div>
+                    <input type="range" id="input-2" min="0" max="100" value="80" class="w-full h-1 bg-gray-700 rounded-lg appearance-none cursor-pointer accent-teal-500">
+                </div>
+            </div>
+
+            <div class="mt-8 pt-6 border-t border-gray-800 flex justify-between items-center">
+                <div class="text-sm text-gray-400">Your Maturity Score:</div>
+                <div id="final-score" class="text-3xl font-bold text-teal-400">Level 1</div>
+            </div>
+            <p id="feedback-text" class="text-xs text-gray-500 mt-2 text-right">You are still doing manual Ops.</p>
+        </div>
+
+        <!-- Conclusion -->
+        <article class="prose prose-slate prose-lg text-gray-800 leading-relaxed mt-16">
+            <h2 class="text-3xl font-bold mb-6 text-ink">The Future is Boring</h2>
+            <p class="mb-6">
+                The ultimate goal of DevOps is not excitement; it is boredom. Deployments should be boring. Rollbacks should be a non-event. 
+            </p>
+            <p class="mb-12">
+                By adopting GitOps, you aren't just changing a tool; you are changing the culture. You are creating an audit trail for every change, enforcing code reviews on infrastructure, and sleeping better on Friday nights. Stop managing servers. Start managing state.
+            </p>
+        </article>
+
+        <hr class="border-gray-200 my-16">
+
+        <!-- Footer / SEO -->
+        <footer class="font-sans text-gray-500 text-sm pb-24">
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
+                <div>
+                    <h4 class="font-bold text-gray-900 mb-2">About the Author</h4>
+                    <p class="mb-4">
+                        <strong>Chakresh Doddi</strong> is a Software Developer specializing in cloud-native microservices and enterprise backend systems.
+
+
+                    </p>
+                </div>
+                <div>
+                    <h4 class="font-bold text-gray-900 mb-2">Trending Tags</h4>
+                    <div class="flex flex-wrap gap-2">
+                        <span class="px-2 py-1 bg-gray-100 text-gray-600 text-xs rounded hover:bg-gray-200 cursor-pointer transition">#GitOps</span>
+                        <span class="px-2 py-1 bg-gray-100 text-gray-600 text-xs rounded hover:bg-gray-200 cursor-pointer transition">#KubernetesEKS</span>
+                        <span class="px-2 py-1 bg-gray-100 text-gray-600 text-xs rounded hover:bg-gray-200 cursor-pointer transition">#SpringBoot</span>
+                    </div>
+                </div>
+            </div>
+            <div class="mt-12 text-center text-xs text-gray-400">
+                &copy; 2025 Engineering Insights. All rights reserved.
+            </div>
+        </footer>
+
+    </main>
+
+    <!-- JS Logic -->
+    <script>
+        // Scroll Progress
+        window.onscroll = function() {
+            var winScroll = document.body.scrollTop || document.documentElement.scrollTop;
+            var height = document.documentElement.scrollHeight - document.documentElement.clientHeight;
+            var scrolled = (winScroll / height) * 100;
+            document.getElementById("progress-bar").style.width = scrolled + "%";
+        };
+
+        // Simple Calculator Logic
+        const i1 = document.getElementById('input-1');
+        const i2 = document.getElementById('input-2');
+        const s1 = document.getElementById('score-1');
+        const s2 = document.getElementById('score-2');
+        const final = document.getElementById('final-score');
+        const feedback = document.getElementById('feedback-text');
+
+        function updateCalc() {
+            // Visualize Labels
+            s1.innerText = i1.value > 80 ? "On-Demand" : i1.value > 50 ? "Daily" : "Weekly";
+            s2.innerText = i2.value > 80 ? "None (Automated)" : i2.value > 50 ? "Approvals Only" : "High (Manual)";
+
+            // Logic: High Freq (val 1) + Low Manual (val 2 needs invert)
+            // Ideally we want High Freq and High Automation (which means Input 2 should be High for "Automation", 
+            // but the label says "Human Intervention", so let's flip logic).
+            // Let's assume input-2 value 0 = High Manual, 100 = No Manual.
+            
+            // Wait, UI label says "Human Intervention". 
+            // If slider is HIGH (100), label says "None (Automated)". So High Value = Good.
+            // If slider is LOW (0), label says "High (Manual)". So Low Value = Bad.
+            
+            const score = (parseInt(i1.value) + parseInt(i2.value)) / 2;
+
+            if (score > 80) {
+                final.innerText = "Level 5: GitOps Native";
+                final.className = "text-3xl font-bold text-teal-400";
+                feedback.innerText = "You are ready for production scale.";
+            } else if (score > 50) {
+                final.innerText = "Level 3: Automated";
+                final.className = "text-3xl font-bold text-yellow-400";
+                feedback.innerText = "Good, but you still have friction.";
+            } else {
+                final.innerText = "Level 1: Scripted";
+                final.className = "text-3xl font-bold text-red-400";
+                feedback.innerText = "Stop manual ops. It is dangerous.";
+            }
+        }
+
+        i1.addEventListener('input', updateCalc);
+        i2.addEventListener('input', updateCalc);
+        updateCalc();
+    </script>
+</body>
+</html>
